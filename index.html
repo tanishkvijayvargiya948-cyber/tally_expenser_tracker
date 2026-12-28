@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tally – Expense Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=IBM+Plex+Mono:wght@400;600&family=Hind:wght@400;600&display=swap">
+<style>
+:root{--paper:#fbf6e9;--ink:#1d2a4d;--rule:#c9d3e3;--red:#b8392e;--soft:#5d6680;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--paper:#141a2b;--ink:#ece6d4;--rule:#2d3754;--red:#ff7b6b;--soft:#a3abc4}}
+*{box-sizing:border-box}
+input[type=file]{display:block;max-width:100%}#photoInput[type=file]{display:none}
+.row>span{min-width:0;overflow-wrap:anywhere}input,select{max-width:100%}
+body{margin:0 auto;max-width:640px;min-height:100vh;padding:28px 20px 60px 52px;font:16px/1.6 Hind,system-ui,sans-serif;background:var(--paper);color:var(--ink);position:relative}
+body::before{content:"";position:absolute;top:0;bottom:0;left:32px;border-left:3px double var(--red)}
+h1{font:600 2.6rem/1 Fraunces,serif;margin:0}
+h2{font:600 1.15rem Fraunces,serif;margin:0 0 10px}
+.tag,#msg,#left{color:var(--soft)}
+section{border-top:2px solid var(--ink);padding:16px 0 12px;margin-top:20px}
+input,button,select{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--ink);border-radius:3px;padding:7px 12px}
+select option{background:var(--paper)}
+button{cursor:pointer}button:hover{background:var(--ink);color:var(--paper)}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+#text,#search{width:100%;border-width:0 0 1px;border-radius:0;padding:10px 0;margin-bottom:12px}
+#mic{display:block;width:100%;padding:18px;margin-bottom:10px;background:var(--ink);color:var(--paper);font:600 1.25rem Fraunces,serif}
+#mic.on{background:var(--red);border-color:var(--red)}
+#total,.row span:last-child,#week,#cats{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+#total{font-size:3rem;font-weight:600;margin:0}#budget{width:120px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--rule)}
+.row span:last-child{white-space:nowrap}.row button{border:0;padding:2px 8px;color:var(--soft)}
+.bar{height:6px;background:var(--ink);margin:-10px 0 14px}
+#week{display:flex;align-items:flex-end;gap:10px;height:155px;border-bottom:1px solid var(--ink);font-size:.75rem}
+#week div{flex:1;text-align:center}#week i{display:block;background:var(--ink)}#week div:last-child i{background:var(--red)}
+#alerts p{border-left:5px solid var(--red);padding:6px 10px;margin:8px 0;font-weight:600}
+#chartWrap{position:relative;margin:8px 0 6px}
+#catGraph{width:100%;height:auto;display:block;overflow:visible}
+#catGraph .bar-bg{fill:var(--rule);opacity:.45;rx:3}
+#catGraph .bar-fg{cursor:pointer;transition:opacity .15s ease,filter .15s ease;rx:3}
+#catGraph .bar-fg:hover,#catGraph .bar-fg.active{filter:brightness(1.08);opacity:1}
+#catGraph .bar-fg.dimmed{opacity:.35}
+#catGraph .g-label{fill:var(--ink);font:600 13px Hind,system-ui,sans-serif}
+#catGraph .g-val{fill:var(--soft);font:600 12px "IBM Plex Mono",monospace}
+#graphTip{position:sticky;bottom:8px;margin-top:8px;padding:8px 12px;border:1px solid var(--ink);border-left:4px solid var(--red);background:var(--paper);font-size:.9rem;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:3px}
+#graphTip button{border:0;padding:2px 8px;color:var(--soft);font-size:.85rem}
+.cap{display:flex;justify-content:space-between;align-items:center;margin:6px 0}.cap input{width:110px}
+#potName,#potMoney{width:130px}
+#quickName,#quickPrice{width:140px}
+#catName,#catKeys{width:140px}
+#capName,#capAmt{width:140px}
+.mode-tabs{display:flex;gap:8px;margin-bottom:14px}
+.mode-tabs button{flex:1;font-weight:600}
+.mode-tabs button.active{background:var(--ink);color:var(--paper)}
+.flow-toggle{display:inline-flex;align-items:center;gap:6px;font-size:.9rem;color:var(--soft);margin-left:8px}
+#live{font-family:"IBM Plex Mono",monospace;font-size:.9rem;color:var(--soft);min-height:1.4em;margin:4px 0 8px}
+.photo-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.photo-btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px dashed var(--ink);border-radius:3px;padding:6px 10px;font-size:.9rem}
+.photo-btn:hover{background:var(--ink);color:var(--paper)}
+#photoInput{display:none}
+#photoPreviewWrap[hidden]{display:none!important}
+#photoPreviewWrap{display:inline-flex;align-items:center;gap:6px}
+#photoPreview{width:38px;height:38px;object-fit:cover;border:1px solid var(--ink);border-radius:3px}
+#photoModal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px;z-index:100}
+#photoModal[hidden]{display:none}
+#photoModal .modal-card{background:var(--paper);border:2px solid var(--ink);border-radius:4px;padding:14px;max-width:92vw;max-height:90vh;text-align:center}
+#photoModal img{max-width:100%;max-height:72vh;display:block;border-radius:3px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<h1 id="title">Tally</h1>
+<p class="tag" id="tagline">Your pocket khata. Say it or type it; it stays in this browser.</p>
+
+<section>
+  <div class="mode-tabs">
+    <button id="tabText" type="button" class="active">Type</button>
+    <button id="tabMic" type="button">Speak</button>
+  </div>
+
+  <div id="textPanel">
+    <input id="text" aria-label="Expenses" placeholder="280 lunch, 180 coffee yday, chai 40 aur auto 120">
+    <button id="add" type="button">Add</button>
+  </div>
+
+  <div id="micPanel" hidden>
+    <button id="mic" type="button" aria-label="Speak an expense">Tap and speak</button>
+    <p id="live" aria-live="polite"></p>
+    <label class="flow-toggle"><input id="continuous" type="checkbox" checked> <span id="lblContinuous">Continuous listening</span></label>
+  </div>
+
+  <div class="photo-bar">
+    <label class="photo-btn" for="photoInput">📷 <span id="lblPhoto">Photo</span></label>
+    <input id="photoInput" type="file" accept="image/*" capture="environment">
+    <span id="photoPreviewWrap" hidden>
+      <img id="photoPreview" alt="Photo preview">
+      <button id="clearPhoto" type="button" aria-label="Remove photo">✕</button>
+    </span>
+  </div>
+
+  <p style="margin-top:12px">
+    <label><span id="lblPot">Paid from</span> <select id="pot"></select></label>
+    <select id="lang" aria-label="Language"><option value="en-IN">English</option><option value="hi-IN">हिंदी</option></select>
+  </p>
+  <p><label><span id="lblWhen">Date (blank = today)</span> <input id="when" type="date"></label></p>
+  <p id="msg" aria-live="polite"></p>
+</section>
+
+<section>
+  <p><label><span id="lblMonth">Month</span> <input id="month" type="month"></label></p>
+  <div id="lblSpent">Spent this month</div>
+  <p id="total"></p>
+  <label><span id="lblBudget">Budget ₹</span> <input id="budget" type="number" min="0"></label>
+  <p id="left"></p>
+</section>
+
+<div id="alerts" role="alert"></div>
+
+<section>
+  <h2 id="hPots">Money pots</h2>
+  <div id="pots"></div>
+  <p><input id="potName" aria-label="Pot name" placeholder="New pot"> <input id="potMoney" type="number" aria-label="Amount in pot" placeholder="₹ amount"> <button id="addPot" type="button">Save pot</button></p>
+</section>
+
+<section>
+  <h2 id="hQuick">Saved prices</h2>
+  <div id="quickList"></div>
+  <p><input id="quickName" aria-label="Item name" placeholder="e.g. chai, auto, mess lunch"> <input id="quickPrice" type="number" min="0" step="any" aria-label="Item price" placeholder="₹ price"> <button id="addQuick" type="button">Save item</button></p>
+</section>
+
+<section>
+  <h2 id="hCustomCats">Custom categories</h2>
+  <div id="customCatList"></div>
+  <p><input id="catName" aria-label="Category name" placeholder="e.g. Gym, Medical"> <input id="catKeys" aria-label="Keywords" placeholder="keywords (gym, protein)"> <button id="addCat" type="button">Add category</button></p>
+</section>
+
+<section>
+  <h2 id="hDonut">Where it went</h2>
+  <div id="chartWrap">
+    <svg id="catGraph" viewBox="0 0 600 220" role="img" aria-label="Interactive category spending graph"></svg>
+    <div id="graphTip" hidden></div>
+  </div>
+</section>
+
+<section>
+  <h2 id="hCaps">Spending caps</h2>
+  <div id="caps"></div>
+  <p><input id="capName" aria-label="Cap name" placeholder="New cap (e.g. Gym)"> <input id="capAmt" type="number" min="0" aria-label="Cap amount" placeholder="₹ cap"> <button id="addCap" type="button">Add cap</button></p>
+</section>
+
+<section>
+  <h2 id="hWeek">Last 7 days</h2>
+  <div id="week"></div>
+</section>
+
+<section>
+  <h2 id="hCats">By category</h2>
+  <div id="cats"></div>
+</section>
+
+<section>
+  <h2 id="hEntries">Entries</h2>
+  <input id="search" aria-label="Search entries" placeholder="Search">
+  <div id="list"></div>
+  <p><button id="csv" type="button">Export CSV</button> <button id="undo" type="button" hidden>Undo</button> <button id="backup" type="button">Backup</button> <label><span id="lblRestore">Restore backup</span> <input id="restore" type="file" accept=".json"></label></p>
+</section>
+
+<div id="photoModal" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="modal-card">
+    <img id="modalImg" alt="Saved photo">
+    <button id="closeModal" type="button">Close</button>
+  </div>
+</div>
+
+<script>
+const CATEGORIES = {
+  Coffee: /\b(coffee|chai|tea)s?\b|कॉफ़ी|चाय/i,
+  Dining: /\b(lunch|dinner|breakfast|food|pizza|swiggy|zomato|steak)\b|लंच|खाना/i,
+  Groceries: /\b(grocery|groceries|sabzi|milk|vegetables?)\b|सब्ज़ी|दूध/i,
+  Transport: /\b(auto|uber|ola|metro|bus|petrol|diesel|cab|taxi|train)\b|ऑटो/i,
+  Utilities: /\b(electricity|wifi|recharge|bill|rent)\b|बिजली|किराया/i,
+  Shopping: /\b(shirt|shoes|amazon|flipkart|clothes)\b/i
+};
+
+const I18N = {
+  "en-IN": {
+    title: "Tally",
+    tagline: "Your pocket khata. Say it or type it; it stays in this browser.",
+    tabText: "Type",
+    tabMic: "Speak",
+    textPh: "280 lunch, 180 coffee yday, chai 40 aur auto 120",
+    add: "Add",
+    micIdle: "Tap and speak",
+    micStop: "Listening… tap to finish",
+    lblContinuous: "Continuous listening",
+    lblPhoto: "Photo",
+    closeModal: "Close",
+    photoErr: "Could not read that image. Try another photo.",
+    lblPot: "Paid from",
+    lblSpent: "Spent this month",
+    lblBudget: "Budget ₹",
+    leftSuffix: " left",
+    overBudget: amt => "Over budget by " + amt,
+    hPots: "Money pots",
+    potNamePh: "New pot",
+    potMoneyPh: "₹ amount",
+    addPot: "Save pot",
+    noPots: "No pots yet.",
+    hQuick: "Saved prices",
+    quickNamePh: "e.g. chai, auto, mess lunch",
+    quickPricePh: "₹ price",
+    addQuick: "Save item",
+    quickAddBtn: "+ Add",
+    noQuick: "No saved items yet. Add one above, then just say or type its name.",
+    hCustomCats: "Custom categories",
+    catNamePh: "e.g. Gym, Medical",
+    catKeysPh: "keywords (gym, protein)",
+    addCat: "Add category",
+    noCustomCats: "No custom categories yet. Add one to sort items out of Other.",
+    catAdded: name => `Added category "${name}".`,
+    hDonut: "Where it went",
+    hCaps: "Spending caps",
+    noCap: "No cap",
+    capNamePh: "New cap (e.g. Gym)",
+    capAmtPh: "₹ cap",
+    addCap: "Add cap",
+    hWeek: "Last 7 days",
+    hCats: "By category",
+    hEntries: "Entries",
+    searchPh: "Search",
+    csv: "Export CSV",
+    undo: "Undo",
+    nothingYet: "Nothing yet.",
+    addedCount: n => `Added ${n} expense(s).`,
+    needAmount: "Include an amount in digits, e.g. 40 chai, or save an item price below.",
+    savedItemMsg: (name, price) => `Saved "${name}" at ₹${price}.`,
+    monthlyBudget: "Monthly budget",
+    overCap: (name, amt) => `${name}: over the cap by ${amt}`,
+    nearCap: (name, pct) => `${name}: ${pct}% of the cap used`,
+    badAmount: "Please enter a valid positive amount.",
+    editPrompt: "New amount (₹)",
+    noSpeech: "Voice input isn't supported in this browser. Try Chrome or Edge.",
+    micErr: e => `Mic error: ${e || "Could not hear you. Check microphone permission."}`,
+    listening: "Listening…",
+    saveErr: "Could not save in this browser.",
+    cats: {
+      Coffee: "Coffee",
+      Dining: "Dining",
+      Groceries: "Groceries",
+      Transport: "Transport",
+      Utilities: "Utilities",
+      Shopping: "Shopping",
+      Other: "Other"
+    }
+  },
+  "hi-IN": {
+    title: "टैली",
+    tagline: "आपका पॉकेट खाता। बोलें या लिखें; यह इसी ब्राउज़र में सुरक्षित रहता है।",
+    tabText: "लिखें",
+    tabMic: "बोलें",
+    textPh: "280 लंच, 180 कॉफ़ी कल, चाय 40 और ऑटो 120",
+    add: "जोड़ें",
+    micIdle: "बोलने के लिए दबाएँ",
+    micStop: "सुन रहे हैं… रोकने के लिए दबाएँ",
+    lblContinuous: "लगातार सुनें",
+    lblPhoto: "फ़ोटो",
+    closeModal: "बंद करें",
+    photoErr: "यह फ़ोटो नहीं पढ़ी जा सकी। दूसरी फ़ोटो आज़माएँ।",
+    lblPot: "भुगतान स्रोत",
+    lblSpent: "इस महीने खर्च",
+    lblBudget: "बजट ₹",
+    leftSuffix: " शेष",
+    overBudget: amt => amt + " बजट से अधिक",
+    hPots: "मनी पॉट्स",
+    potNamePh: "नया पॉट",
+    potMoneyPh: "₹ राशि",
+    addPot: "पॉट सेव करें",
+    noPots: "अभी कोई पॉट नहीं है।",
+    hQuick: "सेव की गई कीमतें",
+    quickNamePh: "जैसे: चाय, ऑटो, मेस लंच",
+    quickPricePh: "₹ कीमत",
+    addQuick: "आइटम सेव करें",
+    quickAddBtn: "+ जोड़ें",
+    noQuick: "अभी कोई आइटम सेव नहीं है। ऊपर जोड़ें, फिर बस उसका नाम बोलें या लिखें।",
+    hCustomCats: "कस्टम श्रेणियाँ (अन्य)",
+    catNamePh: "जैसे: जिम, दवाई",
+    catKeysPh: "शब्द (gym, medicine)",
+    addCat: "श्रेणी जोड़ें",
+    noCustomCats: "अभी कोई कस्टम श्रेणी नहीं है। 'अन्य' से अलग करने के लिए जोड़ें।",
+    catAdded: name => `"${name}" श्रेणी जोड़ी गई।`,
+    hDonut: "कहाँ खर्च हुआ",
+    hCaps: "खर्च की सीमाएँ",
+    noCap: "कोई सीमा नहीं",
+    capNamePh: "नई सीमा (जैसे: जिम)",
+    capAmtPh: "₹ सीमा",
+    addCap: "सीमा जोड़ें",
+    hWeek: "पिछले 7 दिन",
+    hCats: "श्रेणी के अनुसार",
+    hEntries: "प्रविष्टियाँ",
+    searchPh: "खोजें",
+    csv: "CSV डाउनलोड",
+    undo: "पूर्ववत करें",
+    nothingYet: "अभी कुछ नहीं।",
+    addedCount: n => `${n} खर्च जोड़े गए।`,
+    needAmount: "अंकों में राशि लिखें (जैसे 40 चाय), या नीचे कीमत सेव करें।",
+    savedItemMsg: (name, price) => `"${name}" को ₹${price} पर सेव किया गया।`,
+    monthlyBudget: "मासिक बजट",
+    overCap: (name, amt) => `${name}: सीमा से ${amt} अधिक`,
+    nearCap: (name, pct) => `${name}: सीमा का ${pct}% उपयोग हुआ`,
+    badAmount: "कृपया सही धनात्मक राशि दर्ज करें।",
+    editPrompt: "नई राशि (₹)",
+    noSpeech: "इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। Chrome या Edge आज़माएँ।",
+    micErr: e => `माइक त्रुटि: ${e || "माइक्रोफ़ोन की अनुमति जांचें।"}`,
+    listening: "सुन रहे हैं…",
+    saveErr: "इस ब्राउज़र में सेव नहीं हो सका।",
+    cats: {
+      Coffee: "कॉफ़ी / चाय",
+      Dining: "खाना",
+      Groceries: "किराना",
+      Transport: "यात्रा",
+      Utilities: "बिल",
+      Shopping: "खरीदारी",
+      Other: "अन्य"
+    }
+  }
+};
+let selectedCategory = null;
+
+function getT() { return I18N[$("lang").value] || I18N["en-IN"]; }
+function catLabel(c) { const t = getT(); return (t.cats && t.cats[c]) || c; }
+function localDate(daysAgo) {
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function words(t) {
+  return t.replace(/(\d)\s*\/-/g, "$1 ").replace(/(\d)\s*(?:rs\b\.?|rupaye\b|rupay\b)/gi, "$1 ").replace(/\b(?:rupaye|rupay)\b/gi, " ").replace(/\/-/g, " ").replace(/[०-९]/g, d => "०१२३४५६७८९".indexOf(d)).replace(/(डेढ़|\bdedh)\s*(सौ|sau\b)/gi, "150")
+    .replace(/(ढाई|\bdhai)\s*(सौ|sau\b)/gi, "250")
+    .replace(/(\d+(?:\.\d+)?)\s*(सौ|sau\b)/gi, (_, n) => n * 100)
+    .replace(/(\d+(?:\.\d+)?)\s*(हज़ार|हजार|hazaa?r\b|thousand\b)/gi, (_, n) => n * 1000)
+    .replace(/(?:^|\s)(?:um+|uh+|matlab|yaar|spent|rupees?|on|for|मतलब|रुपये)(?=\s|$)/gi, " ")
+    .replace(/\s+/g, " ").trim();
+}
+function extractAmount(part) {
+  const prefixed = part.match(/(?:₹|\brs\.?\s*)(\d+(?:\.\d{1,2})?)/i);
+  if (prefixed) return prefixed;
+  const standalone = [...part.matchAll(/(?:^|\s)(\d+(?:\.\d{1,2})?)(?=\s|$)/g)];
+  if (standalone.length) return [standalone[standalone.length - 1][1]];
+  return part.match(/\d+(?:\.\d{1,2})?/);
+}
+function getCategory(name) {
+  const custom = (data && Array.isArray(data.customCats)) ? data.customCats : [];
+  for (const c of custom) {
+    const keys = (c.keywords || c.name).split(",").map(k => k.trim()).filter(Boolean);
+    if (keys.some(k => name.toLowerCase().includes(k.toLowerCase()))) return c.name;
+  }
+  return Object.keys(CATEGORIES).find(c => CATEGORIES[c].test(name)) || "Other";
+}
+function findQuickItem(text) {
+  const lower = text.toLowerCase().trim();
+  if (!lower || !Array.isArray(data.quickItems)) return null;
+  const exact = data.quickItems.find(q => q.name.toLowerCase() === lower);
+  if (exact) return exact;
+  return data.quickItems.filter(q => lower.includes(q.name.toLowerCase())).sort((a, b) => b.name.length - a.name.length)[0] || null;
+}
+function splitKnown(part) {
+  const bits = part.match(/[^\d]+?\d+(?:\.\d+)?/g);
+  const known = b => { const n = b.replace(/[\d.]+$/, "").trim(); return findQuickItem(n) || getCategory(n) !== "Other"; };
+  return bits.every(known) ? bits : [part];
+}
+function parse(input) {
+  return words(input.replace(/(\d),(?=\d)/g, "$1").replace(/(\d[^,\n]*?)\s+on\s+\d{1,2}(?:st|nd|rd|th)?(?=\s*(?:,|$))/gi, "$1"))
+    .split(/,|\n|\+|\s+(?:and|aur|और)\s+/i)
+    .flatMap(part => /^\s*(?:[^\d,]+?\s+(?:[5-9]|\d{2,})(?:\.\d+)?(?:\s+|$)){2,}$/.test(part) ? splitKnown(part) : [part])
+    .map(part => {
+      const cleaned = part.trim().replace(/^(\D*?)(\d+(?:\.\d+)?)k\b(\D*)$/i, (_, a, n, b) => a + Math.round(n * 1000) + b);
+      if (!cleaned) return null;
+      const daysAgo = /parso|परसों/i.test(cleaned) ? 2 : /yday|yesterday|\bkal\b|कल/i.test(cleaned) ? 1 : 0;
+      const numMatch = extractAmount(cleaned);
+      const rawNum = numMatch ? (numMatch[1] || numMatch[0]) : null;
+      let name = cleaned.replace(/₹|\brs\.?(?=\s|$)|\b(yday|yesterday|today|aaj|kal|parso)\b|आज|कल|परसों/gi, "");
+      let amountPaise = null;
+      const qty = cleaned.replace(/\b(yday|yesterday|today|aaj|kal|parso)\b|आज|कल|परसों/gi, "").replace(/\s+/g, " ").trim().match(/^(\d{1,2})\s+(\D+)$/);
+      const saved = qty && data.quickItems.find(q => q.name.toLowerCase() === qty[2].toLowerCase());
+      if (saved && Number(qty[1]) <= 20) {
+        amountPaise = Math.round(saved.price * 100) * Number(qty[1]);
+        name = saved.name + " × " + qty[1];
+      } else if (rawNum && Number(rawNum) > 0) {
+        amountPaise = Math.round(Number(rawNum) * 100);
+        name = name.replace(rawNum, "").replace(/\s+/g, " ").trim() || "Expense";
+      } else {
+        name = name.replace(/\s+/g, " ").trim();
+        const quick = findQuickItem(name);
+        if (!quick || !(quick.price > 0)) return null;
+        amountPaise = Math.round(quick.price * 100);
+        name = quick.name;
+      }
+      name = name.replace(/^[\s:\-.=]+|[\s:\-.=]+$/g, "") || "Expense";
+      return { name, category: getCategory(name), amount: amountPaise, date: localDate(daysAgo) };
+    })
+    .filter(Boolean);
+}
+
+const $ = id => document.getElementById(id);
+const money = paise => "₹" + (paise / 100).toLocaleString("en-IN");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const DEFAULT_POTS = () => [{ name: "UPI", money: 0 }, { name: "Cash", money: 0 }, { name: "Savings", money: 0 }];
+
+let data = { items: [], budget: 0, pots: DEFAULT_POTS(), caps: {}, quickItems: [], customCats: [] };
+let removed = null, lastAdded = 0, activeRec = null, isListening = false, finalTranscript = "", pendingPhoto = null;
+
+try { const saved = JSON.parse(localStorage.getItem("tally")); if (saved) data = { ...data, ...saved }; } catch {}
+if (!Array.isArray(data.pots) || !data.pots.length) data.pots = DEFAULT_POTS();
+if (!data.caps || typeof data.caps !== "object") data.caps = {};
+if (!Array.isArray(data.items)) data.items = [];
+if (!Array.isArray(data.quickItems)) data.quickItems = [];
+if (!Array.isArray(data.customCats)) data.customCats = [];
+
+function applyLang() {
+  const t = getT();
+  const hi = $("lang").value === "hi-IN";
+  $("lblWhen").textContent = hi ? "तारीख (खाली = आज)" : "Date (blank = today)";
+  $("lblMonth").textContent = hi ? "महीना" : "Month";
+  $("backup").textContent = hi ? "बैकअप" : "Backup";
+  $("lblRestore").textContent = hi ? "बैकअप वापस लाएँ" : "Restore backup";
+  document.documentElement.lang = $("lang").value === "hi-IN" ? "hi" : "en";
+  for (const k of ["title","tagline","tabText","tabMic","add","lblContinuous","lblPhoto","closeModal","lblPot","lblSpent","lblBudget","hPots","addPot","hQuick","addQuick","hCustomCats","addCat","hDonut","hCaps","addCap","hWeek","hCats","hEntries","csv","undo"]) {
+    if ($(k)) $(k).textContent = t[k];
+  }
+  $("text").placeholder = t.textPh;
+  if (!isListening) $("mic").textContent = t.micIdle;
+  $("potName").placeholder = t.potNamePh; $("potMoney").placeholder = t.potMoneyPh;
+  $("quickName").placeholder = t.quickNamePh; $("quickPrice").placeholder = t.quickPricePh;
+  $("catName").placeholder = t.catNamePh; $("catKeys").placeholder = t.catKeysPh;
+  $("capName").placeholder = t.capNamePh; $("capAmt").placeholder = t.capAmtPh;
+  $("search").placeholder = t.searchPh;
+}
+
+function save() {
+  try { localStorage.setItem("tally", JSON.stringify(data)); } catch { $("msg").textContent = getT().saveErr; }
+  render();
+}
+
+function render() {
+  const t = getT();
+  const currentMonth = $("month").value || localDate(0).slice(0, 7);
+  $("lblSpent").textContent = currentMonth === localDate(0).slice(0, 7) ? t.lblSpent : currentMonth;
+  const month = data.items.filter(i => i.date.startsWith(currentMonth));
+  const total = month.reduce((s, i) => s + i.amount, 0);
+  $("total").textContent = money(total);
+  $("budget").value = data.budget || "";
+  const left = data.budget * 100 - total;
+  $("left").textContent = !data.budget ? "" : left >= 0 ? money(left) + t.leftSuffix : t.overBudget(money(-left));
+
+  const sums = {};
+  month.forEach(i => sums[i.category] = (sums[i.category] || 0) + i.amount);
+  $("cats").innerHTML = Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([c, v]) =>
+    `<p>${esc(catLabel(c))}: ${money(v)}</p><div class="bar" style="width:${total ? v / total * 100 : 0}%"></div>`).join("") || t.nothingYet;
+
+  const q = $("search").value.toLowerCase();
+  $("list").innerHTML = data.items.map((i, n) => [i, n])
+    .filter(([i]) => i.date.startsWith(currentMonth) && (!selectedCategory || i.category === selectedCategory) && (i.name + i.category + catLabel(i.category) + i.date + (i.pot || "")).toLowerCase().includes(q))
+    .sort((a, b) => b[0].date.localeCompare(a[0].date))
+    .map(([i, n]) => `<div class="row"><span>${i.date} · ${esc(i.name)} (${esc(catLabel(i.category))}${i.pot ? ", " + esc(i.pot) : ""})${i.photo ? ` <button type="button" data-viewphoto="${n}" aria-label="View photo">📷</button>` : ""}</span><span>${money(i.amount)} <button type="button" data-e="${n}" aria-label="Edit">✎</button><button type="button" data-n="${n}" aria-label="Delete">✕</button></span></div>`).join("") || t.nothingYet;
+
+  $("undo").hidden = !removed && !lastAdded;
+  const days = [6, 5, 4, 3, 2, 1, 0].map(d => { const dt = localDate(d); return [dt, data.items.filter(i => i.date === dt).reduce((s, i) => s + i.amount, 0)]; });
+  const max = Math.max(1, ...days.map(d => d[1]));
+  $("week").innerHTML = days.map(([d, v]) => `<div>${v ? money(v) : ""}<i style="height:${v / max * 100}px"></i>${d.slice(8)}</div>`).join("");
+  extra(month);
+}
+
+function add() {
+  const t = getT();
+  const found = parse($("text").value);
+  $("msg").textContent = found.length ? t.addedCount(found.length) : t.needAmount;
+  if (!found.length) return;
+  const activePot = $("pot").value || (data.pots[0] && data.pots[0].name) || "";
+  found.forEach(f => { f.pot = activePot; if ($("when").value) f.date = $("when").value; });
+  if (pendingPhoto) found[0].photo = pendingPhoto;
+  $("msg").textContent += " " + found.map(f => `${f.name} ${money(f.amount)} (${f.date})`).join(", ");
+  data.items.unshift(...found);
+  lastAdded = found.length; removed = null; $("text").value = "";
+  clearPendingPhoto();
+  $("when").value = "";
+  save();
+}
+
+function clearPendingPhoto() {
+  pendingPhoto = null;
+  if ($("photoInput")) $("photoInput").value = "";
+  if ($("photoPreviewWrap")) $("photoPreviewWrap").hidden = true;
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("read"));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("img"));
+      img.onload = () => {
+        const maxSide = 600;
+        let w = img.width, h = img.height;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+$("photoInput").onchange = async e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    pendingPhoto = await compressImage(file);
+    $("photoPreview").src = pendingPhoto;
+    $("photoPreviewWrap").hidden = false;
+  } catch {
+    $("msg").textContent = getT().photoErr;
+    clearPendingPhoto();
+  }
+};
+$("clearPhoto").onclick = clearPendingPhoto;
+$("closeModal").onclick = () => { $("photoModal").hidden = true; $("modalImg").src = ""; };
+$("photoModal").onclick = e => { if (e.target === $("photoModal")) { $("photoModal").hidden = true; $("modalImg").src = ""; } };
+
+function setInputMode(mode) {
+  const isMic = mode === "mic";
+  $("textPanel").hidden = isMic; $("micPanel").hidden = !isMic;
+  $("tabText").classList.toggle("active", !isMic); $("tabMic").classList.toggle("active", isMic);
+}
+
+$("tabText").onclick = () => setInputMode("text");
+$("tabMic").onclick = () => setInputMode("mic");
+$("lang").onchange = () => { applyLang(); render(); };
+$("add").onclick = add;
+$("text").onkeydown = e => { if (e.key === "Enter") add(); };
+$("budget").onchange = e => { data.budget = Math.max(0, Number(e.target.value) || 0); save(); };
+
+$("list").onclick = e => {
+  const viewPhoto = e.target.dataset.viewphoto;
+  if (viewPhoto !== undefined) {
+    const item = data.items[Number(viewPhoto)];
+    if (item && item.photo) { $("modalImg").src = item.photo; $("photoModal").hidden = false; }
+    return;
+  }
+  const edit = e.target.dataset.e;
+  if (edit !== undefined) {
+    const idx = Number(edit);
+    const item = data.items[idx];
+    const name = prompt("Item name", item.name); if (name === null) return;
+    const raw = prompt(getT().editPrompt, item.amount / 100); if (raw === null) return;
+    const date = prompt("Date (YYYY-MM-DD)", item.date); if (date === null) return;
+    const value = Number(raw.trim());
+    if (!(value > 0) || !isDate(date)) { $("msg").textContent = getT().badAmount + " (YYYY-MM-DD)"; return; }
+    if (name.trim() && name.trim() !== item.name) { item.name = name.trim(); item.category = getCategory(item.name); }
+    item.amount = Math.round(value * 100); item.date = date; save();
+    return;
+  }
+  const n = e.target.dataset.n;
+  if (n === undefined) return;
+  removed = data.items.splice(Number(n), 1)[0]; lastAdded = 0; save();
+};
+
+$("undo").onclick = () => {
+  if (removed) data.items.unshift(removed); else if (lastAdded > 0) data.items.splice(0, lastAdded);
+  removed = null; lastAdded = 0; save();
+};
+$("search").oninput = render;
+
+$("csv").onclick = () => {
+  const cell = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const rows = [["Date", "Item", "Category", "Amount", "Pot"], ...data.items.map(i => [i.date, i.name, i.category, i.amount / 100, i.pot || ""])];
+  const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\n")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = "tally.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+$("mic").onclick = () => {
+  const t = getT();
+  if (isListening && activeRec) { activeRec.stop(); return; }
+  if (!Speech) { $("msg").textContent = t.noSpeech; return; }
+  const continuous = $("continuous").checked;
+  const rec = new Speech();
+  activeRec = rec; rec.lang = $("lang").value; rec.continuous = continuous; rec.interimResults = continuous;
+  finalTranscript = "";
+  rec.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const piece = e.results[i][0].transcript;
+      if (e.results[i].isFinal) finalTranscript += (finalTranscript ? " " : "") + piece.trim();
+      else interim += piece;
+    }
+    const preview = (finalTranscript + (interim ? " " + interim : "")).trim();
+    $("live").textContent = preview; $("text").value = preview;
+    if (!continuous && finalTranscript) add();
+  };
+  rec.onend = () => {
+    isListening = false; activeRec = null;
+    $("mic").classList.remove("on"); $("mic").textContent = getT().micIdle;
+    if (continuous && finalTranscript.trim()) { $("text").value = finalTranscript.trim(); $("live").textContent = ""; add(); }
+  };
+  rec.onerror = e => { $("msg").textContent = getT().micErr(e && e.error); };
+  try {
+    rec.start(); isListening = true;
+    $("mic").classList.add("on"); $("mic").textContent = t.micStop; $("live").textContent = ""; $("msg").textContent = t.listening;
+  } catch (err) { $("msg").textContent = t.micErr(err && err.message); }
+};
+
+function extra(month) {
+  const t = getT();
+  const chosen = $("pot").value;
+  $("pot").innerHTML = data.pots.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("");
+  $("pot").value = data.pots.some(p => p.name === chosen) ? chosen : (data.pots[0]?.name || "");
+
+  $("pots").innerHTML = data.pots.map((p, idx) => {
+    const used = data.items.filter(i => i.pot === p.name).reduce((s, i) => s + i.amount, 0);
+    return `<div class="row"><span>${esc(p.name)}</span><span>${p.set || p.money ? money(p.money * 100 - used) : "– " + money(used)} <button type="button" data-dpot="${idx}" aria-label="Delete pot">✕</button></span></div>`;
+  }).join("") || t.noPots;
+
+  $("quickList").innerHTML = data.quickItems.map((q, idx) =>
+    `<div class="row"><span>${esc(q.name)}</span><span>${money(Math.round(q.price * 100))} <button type="button" data-addq="${idx}">${t.quickAddBtn}</button><button type="button" data-dq="${idx}" aria-label="Delete saved item">✕</button></span></div>`
+  ).join("") || t.noQuick;
+
+  $("customCatList").innerHTML = data.customCats.map((c, idx) =>
+    `<div class="row"><span>${esc(c.name)} <small style="color:var(--soft)">(${esc(c.keywords || c.name)})</small></span><span><button type="button" data-dcat="${idx}" aria-label="Delete category">✕</button></span></div>`
+  ).join("") || t.noCustomCats;
+
+  const cats = [...Object.keys(CATEGORIES), ...data.customCats.map(c => c.name), "Other"];
+  const colors = ["#b8392e", "#e09f3e", "#2a9d8f", "#457b9d", "#8e6bbd", "#6a994e", "#d66853", "#3d5a80", "#84a59d", "#888888"];
+  const sums = cats.map(c => month.filter(i => i.category === c).reduce((s, i) => s + i.amount, 0));
+  const total = sums.reduce((a, b) => a + b, 0);
+  renderCategoryGraph(cats, sums, total, colors, t);
+
+  const allCapKeys = [...cats, ...Object.keys(data.caps).filter(k => !cats.includes(k))];
+  $("caps").innerHTML = allCapKeys.map(c => {
+    const isCustom = !cats.includes(c);
+    return `<label class="cap"><span>${esc(catLabel(c))}${isCustom ? ` <button type="button" data-dcap="${esc(c)}" aria-label="Delete cap" style="border:0;padding:0 6px;color:var(--soft)">✕</button>` : ""}</span> <input type="number" min="0" data-c="${esc(c)}" value="${data.caps[c] || ""}" placeholder="${t.noCap}"></label>`;
+  }).join("");
+
+  const alerts = [];
+  const check = (name, spent, cap) => {
+    if (!cap) return;
+    const pct = spent / (cap * 100) * 100;
+    if (pct > 100) alerts.push(t.overCap(name, money(spent - cap * 100)));
+    else if (pct >= 80) alerts.push(t.nearCap(name, Math.floor(pct)));
+  };
+  check(t.monthlyBudget, total, data.budget);
+  allCapKeys.forEach(c => {
+    const idx = cats.indexOf(c);
+    const spent = idx >= 0 ? sums[idx] : month.filter(i => i.category.toLowerCase() === c.toLowerCase()).reduce((s, i) => s + i.amount, 0);
+    check(esc(catLabel(c)), spent, data.caps[c]);
+  });
+  $("alerts").innerHTML = alerts.map(a => `<p>⚠ ${a}</p>`).join("");
+}
+
+function renderCategoryGraph(cats, sums, total, colors, t) {
+  const svg = $("catGraph"), tip = $("graphTip");
+  const rows = cats.map((c, k) => ({ key: c, label: catLabel(c), value: sums[k], color: colors[k % colors.length] })).filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+  if (!rows.length || !total) {
+    selectedCategory = null;
+    svg.setAttribute("viewBox", "0 0 600 60");
+    svg.innerHTML = `<text x="300" y="34" text-anchor="middle" class="g-val">${esc(t.nothingYet)}</text>`;
+    tip.hidden = true; return;
+  }
+  const maxVal = Math.max(...rows.map(r => r.value)), rowH = 34, labelW = 135, barAreaW = 350;
+  svg.setAttribute("viewBox", `0 0 600 ${6 + rows.length * rowH + 8}`);
+  svg.innerHTML = rows.map((r, i) => {
+    const y = 6 + i * rowH, pct = Math.round((r.value / total) * 100), barW = Math.max(6, (r.value / maxVal) * barAreaW);
+    const stateClass = selectedCategory ? (selectedCategory === r.key ? "active" : "dimmed") : "";
+    return `<g data-cat="${esc(r.key)}"><text x="${labelW - 10}" y="${y + 20}" text-anchor="end" class="g-label">${esc(r.label)}</text><rect x="${labelW}" y="${y + 6}" width="${barAreaW}" height="20" class="bar-bg"></rect><rect x="${labelW}" y="${y + 6}" width="${barW}" height="20" fill="${r.color}" class="bar-fg ${stateClass}" data-cat="${esc(r.key)}"></rect><text x="${labelW + barAreaW + 10}" y="${y + 20}" class="g-val">${money(r.value)} (${pct}%)</text></g>`;
+  }).join("");
+
+  const showTip = key => {
+    const row = rows.find(r => r.key === key); if (!row) return;
+    const pct = Math.round((row.value / total) * 100), hi = document.documentElement.lang === "hi";
+    tip.hidden = false;
+    tip.innerHTML = `<span><b style="display:inline-block;width:10px;height:10px;background:${row.color};margin-right:6px;border-radius:2px"></b><strong>${esc(row.label)}</strong>: ${money(row.value)} (${pct}%) · <span style="color:var(--soft)">${selectedCategory === key ? (hi ? "फ़िल्टर चालू" : "Filtered") : (hi ? "फ़िल्टर करने के लिए क्लिक करें" : "Click to filter")}</span></span>${selectedCategory ? `<button type="button" id="clearCatFilter">${hi ? "साफ़ करें" : "Clear"}</button>` : ""}`;
+    if ($("clearCatFilter")) $("clearCatFilter").onclick = () => { selectedCategory = null; render(); };
+  };
+  svg.querySelectorAll(".bar-fg").forEach(el => {
+    const key = el.dataset.cat;
+    el.addEventListener("mouseenter", () => showTip(key));
+    el.addEventListener("click", () => { selectedCategory = selectedCategory === key ? null : key; render(); if (selectedCategory) showTip(selectedCategory); });
+  });
+  if (selectedCategory) showTip(selectedCategory); else tip.hidden = true;
+}
+
+$("pots").onclick = e => { if (e.target.dataset.dpot !== undefined) { data.pots.splice(Number(e.target.dataset.dpot), 1); save(); } };
+$("caps").onchange = e => { if (e.target.dataset.c !== undefined) { data.caps[e.target.dataset.c] = Math.max(0, Number(e.target.value) || 0); save(); } };
+$("caps").onclick = e => { if (e.target.dataset.dcap !== undefined) { delete data.caps[e.target.dataset.dcap]; save(); } };
+$("addCap").onclick = () => { const name = $("capName").value.trim(), amount = Math.max(0, Number($("capAmt").value) || 0); if (!name) return; data.caps[name] = amount; $("capName").value = $("capAmt").value = ""; save(); };
+$("addPot").onclick = () => { const name = $("potName").value.trim(), amount = Number($("potMoney").value) || 0; if (!name) return; const old = data.pots.find(p => p.name === name); const used = data.items.filter(i => i.pot === name).reduce((s, i) => s + i.amount, 0) / 100; if (old) Object.assign(old, { money: amount + used, set: true }); else data.pots.push({ name, money: amount + used, set: true }); $("potName").value = $("potMoney").value = ""; save(); };
+$("addQuick").onclick = () => { const name = $("quickName").value.trim(), price = Number($("quickPrice").value); if (!name || !(price > 0)) return; const existing = data.quickItems.find(q => q.name.toLowerCase() === name.toLowerCase()); if (existing) existing.price = price; else data.quickItems.push({ name, price }); $("quickName").value = $("quickPrice").value = ""; $("msg").textContent = getT().savedItemMsg(name, price); save(); };
+$("quickList").onclick = e => {
+  if (e.target.dataset.addq !== undefined) {
+    const q = data.quickItems[Number(e.target.dataset.addq)]; if (!q) return;
+    data.items.unshift({ name: q.name, category: getCategory(q.name), amount: Math.round(q.price * 100), date: $("when").value || localDate(0), pot: $("pot").value || data.pots[0]?.name || "" });
+    lastAdded = 1; removed = null; $("msg").textContent = getT().addedCount(1); save(); return;
+  }
+  if (e.target.dataset.dq !== undefined) { data.quickItems.splice(Number(e.target.dataset.dq), 1); save(); }
+};
+$("addCat").onclick = () => { const name = $("catName").value.trim(), keywords = $("catKeys").value.trim(); if (!name) return; const existing = data.customCats.find(c => c.name.toLowerCase() === name.toLowerCase()); if (existing) existing.keywords = keywords || name; else data.customCats.push({ name, keywords: keywords || name }); $("catName").value = $("catKeys").value = ""; $("msg").textContent = getT().catAdded(name); save(); };
+$("customCatList").onclick = e => { if (e.target.dataset.dcat !== undefined) { const [gone] = data.customCats.splice(Number(e.target.dataset.dcat), 1); data.items.forEach(i => { if (i.category === gone.name) i.category = getCategory(i.name); }); selectedCategory = null; save(); } };
+
+function isDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d)); }
+$("month").value = localDate(0).slice(0, 7);
+$("month").onchange = () => { selectedCategory = null; render(); };
+$("backup").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+  a.download = "tally-backup-" + localDate(0) + ".json"; a.click();
+};
+$("restore").onchange = async e => {
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (!d.items.every(i => typeof i.name === "string" && typeof i.category === "string" && Number.isFinite(i.amount) && isDate(i.date))) throw 0;
+    if (!confirm("Replace everything here with this backup?")) return;
+    data = { items: d.items, budget: Number(d.budget) || 0, pots: d.pots?.length ? d.pots : DEFAULT_POTS(), caps: Object.fromEntries(Object.entries(d.caps || {}).map(([k, v]) => [k, Number(v) || 0])), quickItems: d.quickItems || [], customCats: d.customCats || [] };
+    removed = null; lastAdded = 0; save(); $("msg").textContent = "Backup restored.";
+  } catch { $("msg").textContent = "That file is not a Tally backup."; }
+  e.target.value = "";
+};
+applyLang();
+render();
+</script>
+</body>
+</html>
